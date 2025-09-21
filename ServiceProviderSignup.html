@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Service Provider Sign-up</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f3f4f6;
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center min-h-screen">
+  <div class="fixed top-4 left-4">
+    <button id="back-button" class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg shadow-md hover:bg-gray-300 transition duration-300">
+      &larr; Back to Home
+    </button>
+  </div>
+
+  <div class="bg-white p-8 md:p-12 rounded-2xl shadow-xl max-w-lg w-full text-center border-t-4 border-b-4 border-indigo-500">
+    <h1 class="text-3xl md:text-4xl font-bold text-gray-800 mb-2">Service Provider Sign-up</h1>
+    <p class="text-gray-600 mb-8 text-lg">Register your service to be found by clients.</p>
+
+    <form id="signup-form" class="space-y-4 text-left">
+      <div>
+        <label for="provider-name" class="text-gray-600 font-semibold mb-1 block">Full Name</label>
+        <input type="text" id="provider-name" name="provider-name" placeholder="John Doe" class="w-full p-3 rounded-lg border-2 border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-colors">
+      </div>
+      <div>
+        <label for="service" class="text-gray-600 font-semibold mb-1 block">Service Offered</label>
+        <input type="text" id="service" name="service" placeholder="e.g., Plumber, Electrician" class="w-full p-3 rounded-lg border-2 border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-colors">
+      </div>
+      <div>
+        <label for="location" class="text-gray-600 font-semibold mb-1 block">Location</label>
+        <input type="text" id="location" name="location" placeholder="e.g., London, ON" class="w-full p-3 rounded-lg border-2 border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-colors">
+      </div>
+      <div>
+        <label for="contact" class="text-gray-600 font-semibold mb-1 block">Contact</label>
+        <input type="text" id="contact" name="contact" placeholder="e.g., 0000000000, ON" pattern="[0-9]{10}" 
+           inputmode="numeric" class="w-full p-3 rounded-lg border-2 border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-colors">
+      </div>
+      <button type="submit" class="w-full mt-6 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-6 rounded-xl transition duration-300 transform hover:scale-105 shadow-lg">
+        Register
+      </button>
+    </form>
+
+    <div id="status-message" class="text-center mt-4 text-gray-500"></div>
+    
+  </div>
+
+  <!-- Firebase SDKs -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-auth.js";
+    import { getFirestore, collection, addDoc } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-firestore.js";
+
+    // Firebase config
+    const firebaseConfig = {
+    apiKey: "AIzaSyCGXKB1zJSrINa5ubfXvjHnFc-2meoY0w0",
+  authDomain: "fir-cloth.firebaseapp.com",
+  projectId: "fir-cloth",
+  storageBucket: "fir-cloth.firebasestorage.app",
+  messagingSenderId: "457646972243",
+  appId: "1:457646972243:web:beeaa32e8f35ac587f15a6",
+  measurementId: "G-GDP22RW9T9"
+    };
+
+    // Initialize Firebase
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // UI Elements
+    const signupForm = document.getElementById('signup-form');
+    const statusMessage = document.getElementById('status-message');
+    const userIdDisplay = document.getElementById('user-id-display');
+    const backButton = document.getElementById('back-button');
+
+    let userId = null;
+
+    // Authenticate user anonymously
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        userId = user.uid;
+        userIdDisplay.textContent = `User ID: ${userId}`;
+      } else {
+        try {
+          await signInAnonymously(auth);
+        } catch (err) {
+          userIdDisplay.textContent = "Auth failed. Refresh page.";
+          console.error(err);
+        }
+      }
+    });
+
+    // Back button
+    backButton.addEventListener('click', () => {
+      window.location.href = 'index.html'; // adjust path if needed
+    });
+
+    // Form submit
+    signupForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      statusMessage.textContent = 'Saving information...';
+      statusMessage.classList.remove('text-red-500','text-green-500');
+      statusMessage.classList.add('text-gray-500');
+
+      const providerName = signupForm.elements['provider-name'].value.trim();
+      const service = signupForm.elements['service'].value.trim();
+      const location = signupForm.elements['location'].value.trim();
+      const contact = signupForm.elements['contact'].value.trim();
+
+      if (!providerName || !service || !location || !contact) {
+        statusMessage.textContent = 'Please fill out all fields.';
+        statusMessage.classList.remove('text-gray-500','text-green-500');
+        statusMessage.classList.add('text-red-500');
+        return;
+      }
+
+      if (!/^\d{10}$/.test(contact)) {
+    statusMessage.textContent = 'Please enter a valid 10-digit contact number.';
+    statusMessage.classList.add('text-red-500');
+    return;
+}
+
+      try {
+        const providersCollection = collection(db, 'service-providers');
+
+        const docRef = await addDoc(providersCollection, {
+          name: providerName,
+          service: service,
+          location: location,
+          contact: contact,
+          approved: false,
+          rating: 0,
+          reviews: 0
+         
+         
+        });
+
+        statusMessage.textContent = 'Registration successful!';
+        statusMessage.classList.remove('text-gray-500','text-red-500');
+        statusMessage.classList.add('text-green-500');
+        signupForm.reset();
+
+        setTimeout(() => {
+        window.location.href = `ProviderDashboard.html?id=${docRef.id}`; // replace with your page
+    }, 1000); 
+      } catch (err) {
+        console.error(err);
+        statusMessage.textContent = 'Error during registration. Try again.';
+        statusMessage.classList.remove('text-gray-500','text-green-500');
+        statusMessage.classList.add('text-red-500');
+      }
+    });
+  </script>
+</body>
+</html>

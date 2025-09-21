@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Provider Details</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+</style>
+</head>
+<body class="flex items-center justify-center min-h-screen">
+<div class="bg-white p-8 rounded-2xl shadow-xl max-w-lg w-full text-center">
+    <button id="back-button" class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg shadow-md hover:bg-gray-300 transition mb-4">
+        &larr; Back
+    </button>
+
+    <h1 id="provider-name" class="text-3xl font-bold text-gray-800 mb-2">Loading...</h1>
+    <p id="provider-service" class="text-gray-600 mb-2"></p>
+    <p id="provider-location" class="text-gray-600 mb-2"></p>
+    <p id="provider-contact" class="text-gray-600 mb-2"></p>
+    <p id="provider-rating" class="text-gray-600 mb-2"></p>
+
+    <div class="mt-6 text-left">
+        <h2 class="text-xl font-semibold mb-2">Leave a Review</h2>
+        <form id="review-form" class="space-y-4">
+            <div>
+                <label for="rating" class="block text-gray-600 font-medium mb-1">Rating (1-5)</label>
+                <input type="number" id="rating" name="rating" min="1" max="5" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-indigo-500">
+            </div>
+            <div>
+                <label for="review" class="block text-gray-600 font-medium mb-1">Review</label>
+                <textarea id="review" name="review" rows="3" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-indigo-500" placeholder="Write your review..."></textarea>
+            </div>
+            <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition">
+                Submit Review
+            </button>
+            <p id="review-status" class="text-sm text-gray-500 mt-1"></p>
+        </form>
+
+        <div id="reviews-container" class="mt-6">
+            <h3 class="text-lg font-semibold mb-2">Reviews:</h3>
+            <div id="reviews-list" class="space-y-4 text-gray-700">
+                <p>Loading reviews...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-app.js";
+import { getFirestore, doc, getDoc, collection, addDoc, updateDoc, query, onSnapshot } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-firestore.js";
+
+// Firebase config
+const firebaseConfig = {
+    apiKey: "AIzaSyAaD6JT7a8Qt7G3t7K9DTQdstk4kuAdJRY",
+    authDomain: "fir-cloth.firebaseapp.com",
+    projectId: "fir-cloth",
+    storageBucket: "fir-cloth.appspot.com",
+    messagingSenderId: "457646972243",
+    appId: "1:457646972243:web:a255e682d4c0a5a97f15a6",
+    measurementId: "G-G1WC790BVN"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+// Get provider ID from query string
+const params = new URLSearchParams(window.location.search);
+const providerId = params.get('id');
+
+const providerNameEl = document.getElementById('provider-name');
+const providerServiceEl = document.getElementById('provider-service');
+const providerLocationEl = document.getElementById('provider-location');
+const providerContactEl = document.getElementById('provider-contact');
+const providerRatingEl = document.getElementById('provider-rating');
+const reviewForm = document.getElementById('review-form');
+const ratingInput = document.getElementById('rating');
+const reviewInput = document.getElementById('review');
+const reviewStatus = document.getElementById('review-status');
+const reviewsList = document.getElementById('reviews-list');
+
+document.getElementById('back-button').addEventListener('click', () => {
+    window.location.href = 'Client.html';
+});
+
+// Load provider details
+async function loadProviderDetails() {
+    if (!providerId) return providerNameEl.textContent = "Provider not found.";
+
+    const providerDocRef = doc(db, 'service-providers', providerId);
+    const providerSnap = await getDoc(providerDocRef);
+
+    if (providerSnap.exists()) {
+        const provider = providerSnap.data();
+        providerNameEl.textContent = provider.name;
+        providerServiceEl.textContent = `Service: ${provider.service}`;
+        providerLocationEl.textContent = `Location: ${provider.location}`;
+        providerContactEl.textContent = `Contact: ${provider.contact || "N/A"}`;
+        providerRatingEl.textContent = `Rating: ${provider.rating?.toFixed(1) || 0} (${provider.reviews || 0} reviews)`;
+    }
+}
+
+// Submit a new review and update rating/review count
+async function submitReview(e) {
+    e.preventDefault();
+    const rating = parseInt(ratingInput.value);
+    const reviewText = reviewInput.value.trim();
+    if (!rating || rating < 1 || rating > 5 || !reviewText) {
+        reviewStatus.textContent = "Enter valid rating (1-5) and review.";
+        return;
+    }
+
+    try {
+        const providerDocRef = doc(db, 'service-providers', providerId);
+        const reviewsCol = collection(providerDocRef, 'reviews');
+
+        // Add review to subcollection
+        await addDoc(reviewsCol, {
+            rating,
+            review: reviewText,
+            createdAt: new Date()
+        });
+
+        // Update average rating and review count
+        const providerSnap = await getDoc(providerDocRef);
+        const providerData = providerSnap.data();
+        const totalReviews = (providerData.reviews || 0) + 1;
+        const totalRating = (providerData.rating * (providerData.reviews || 0) || 0) + rating;
+        const newAvgRating = totalRating / totalReviews;
+
+        await updateDoc(providerDocRef, {
+            rating: newAvgRating,
+            reviews: totalReviews
+        });
+
+        reviewStatus.textContent = "Review submitted!";
+        ratingInput.value = '';
+        reviewInput.value = '';
+        loadProviderDetails(); // Refresh displayed rating
+    } catch (err) {
+        reviewStatus.textContent = "Error submitting review.";
+        console.error(err);
+    }
+}
+
+// Load reviews in real-time
+function loadReviews() {
+    const providerDocRef = doc(db, 'service-providers', providerId);
+    const reviewsCol = collection(providerDocRef, 'reviews');
+    const q = query(reviewsCol);
+
+    onSnapshot(q, snapshot => {
+        reviewsList.innerHTML = '';
+        if (snapshot.empty) {
+            reviewsList.innerHTML = '<p>No reviews yet.</p>';
+            return;
+        }
+
+        snapshot.forEach(doc => {
+            const rev = doc.data();
+            const div = document.createElement('div');
+            div.className = 'border p-2 rounded';
+            div.innerHTML = `<strong>Rating:</strong> ${rev.rating} <br> ${rev.review}`;
+            reviewsList.appendChild(div);
+        });
+    });
+}
+
+reviewForm.addEventListener('submit', submitReview);
+
+loadProviderDetails();
+loadReviews();
+</script>
+</body>
+</html>

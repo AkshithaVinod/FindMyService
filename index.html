@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Service Provider App</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen">
+    <!-- Main application card -->
+    <div class="bg-white p-8 md:p-12 rounded-2xl shadow-xl max-w-lg w-full text-center border-t-4 border-b-4 border-indigo-500">
+        <h1 class="text-3xl md:text-4xl font-bold text-gray-800 mb-2">Welcome!</h1>
+        <p class="text-gray-600 mb-8 text-lg">
+            Choose your role to get started.
+        </p>
+
+        <!-- Buttons for navigation -->
+        <div class="space-y-4">
+            <button id="client-button" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-6 rounded-xl transition duration-300 transform hover:scale-105 shadow-lg">
+                Continue as a Client
+            </button>
+            <button id="provider-button" class="w-full bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-3 px-6 rounded-xl transition duration-300 transform hover:scale-105 shadow-lg">
+                Continue as a Service Provider
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Get the buttons by their ID
+        const clientButton = document.getElementById('client-button');
+        const providerButton = document.getElementById('provider-button');
+
+        // Add event listeners to each button
+        clientButton.addEventListener('click', () => {
+            // Navigate to the client search page
+            window.location.href = 'Client.html';
+        });
+
+        providerButton.addEventListener('click', () => {
+            // Navigate to the service provider sign-up page
+            window.location.href = 'ServiceProviderSignup.html';
+        });
+    </script>
+</body>
+</html>

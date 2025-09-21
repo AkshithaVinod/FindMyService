@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Provider Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f3f4f6;
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-center min-h-screen">
+  <div class="bg-white p-8 rounded-2xl shadow-xl max-w-md w-full text-center border-t-4 border-b-4 border-indigo-500">
+    <h1 class="text-3xl font-bold text-gray-800 mb-2">Welcome, <span id="provider-name">Provider</span>!</h1>
+    <p class="text-gray-600 mb-6">Here are your service details:</p>
+
+    <div class="text-left space-y-2">
+      <p><strong>Service:</strong> <span id="provider-service">Loading...</span></p>
+      <p><strong>Location:</strong> <span id="provider-location">Loading...</span></p>
+      <p><strong>Contact:</strong> <span id="provider-contact">Loading...</span></p>
+      
+    </div>
+
+    <button id="logout-button" class="mt-6 px-4 py-2 bg-gray-300 text-gray-800 rounded-lg shadow hover:bg-gray-400 transition">
+      Logout
+    </button>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-app.js";
+    import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-firestore.js";
+
+    // Firebase config
+    const firebaseConfig = {
+      apiKey: "AIzaSyCGXKB1zJSrINa5ubfXvjHnFc-2meoY0w0",
+      authDomain: "fir-cloth.firebaseapp.com",
+      projectId: "fir-cloth",
+      storageBucket: "fir-cloth.firebasestorage.app",
+      messagingSenderId: "457646972243",
+      appId: "1:457646972243:web:beeaa32e8f35ac587f15a6",
+      measurementId: "G-GDP22RW9T9"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    // Get providerId from query string (redirected from sign-up page)
+    const params = new URLSearchParams(window.location.search);
+    const providerId = params.get("id");
+
+    const providerNameEl = document.getElementById("provider-name");
+    const providerServiceEl = document.getElementById("provider-service");
+    const providerLocationEl = document.getElementById("provider-location");
+    const providerContactEl = document.getElementById("provider-contact");
+   
+
+    async function loadProviderData() {
+      if (!providerId) {
+        providerNameEl.textContent = "Unknown";
+        approvalStatusEl.textContent = "Provider not found.";
+        approvalStatusEl.classList.replace("text-yellow-600", "text-red-600");
+        return;
+      }
+
+      const providerDocRef = doc(db, "service-providers", providerId);
+      const providerSnap = await getDoc(providerDocRef);
+
+      if (providerSnap.exists()) {
+        const data = providerSnap.data();
+        providerNameEl.textContent = data.name;
+        providerServiceEl.textContent = data.service;
+        providerLocationEl.textContent = data.location;
+        providerContactEl.textContent = data.contact;
+
+        
+    }
+}
+
+    loadProviderData();
+
+    // Logout button (redirect to home)
+    document.getElementById("logout-button").addEventListener("click", () => {
+      window.location.href = "index.html"; // Change to your home page
+    });
+  </script>
+</body>
+</html>
